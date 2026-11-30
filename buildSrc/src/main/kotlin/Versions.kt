@@ -49,5 +49,5 @@ object Versions {
     const val JUNIT_BOM = "6.1.3"
     const val MOCKITO_CORE = "5.25.0"
     const val ASSERTJ_CORE = "3.27.7"
-    const val AWAITILITY = "4.3.0"
+    const val AWAITILITY = "4.4.0"
 }
