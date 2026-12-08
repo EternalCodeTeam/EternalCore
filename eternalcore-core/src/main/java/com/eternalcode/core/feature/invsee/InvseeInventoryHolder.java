@@ -1,17 +1,13 @@
 package com.eternalcode.core.feature.invsee;
 
-import com.cryptomorin.xseries.XMaterial;
-import com.eternalcode.core.util.MaterialUtil;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Material;
 import org.bukkit.Server;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -43,23 +39,22 @@ public class InvseeInventoryHolder implements InventoryHolder {
     private static final int[] PLAYER_SLOT_BY_GUI_SLOT = createSlotMapping();
     private static final int[] GUI_SLOT_BY_PLAYER_SLOT = createReverseSlotMapping();
 
-    private static final Material FILLER_MATERIAL = MaterialUtil.parseRequired(XMaterial.GRAY_STAINED_GLASS_PANE);
-    private static final ItemStack FILLER = createFiller();
-
     private final UUID target;
     private final boolean editable;
+    private final ItemStack filler;
     private final List<ItemStack> slotIndicators;
     private final Inventory inventory;
 
-    InvseeInventoryHolder(Server server, UUID target, boolean editable, Component title, List<ItemStack> slotIndicators) {
+    InvseeInventoryHolder(Server server, UUID target, boolean editable, Component title, ItemStack filler, List<ItemStack> slotIndicators) {
         this.target = target;
         this.editable = editable;
+        this.filler = filler.clone();
         this.slotIndicators = List.copyOf(slotIndicators);
         this.inventory = server.createInventory(this, SIZE, title);
 
         for (int slot = 0; slot < SIZE; slot++) {
             if (PLAYER_SLOT_BY_GUI_SLOT[slot] == NO_PLAYER_SLOT) {
-                this.inventory.setItem(slot, FILLER.clone());
+                this.inventory.setItem(slot, this.filler.clone());
             }
         }
 
@@ -89,7 +84,7 @@ public class InvseeInventoryHolder implements InventoryHolder {
             return false;
         }
 
-        return item.isSimilar(FILLER) || this.slotIndicators.stream().anyMatch(item::isSimilar);
+        return item.isSimilar(this.filler) || this.slotIndicators.stream().anyMatch(item::isSimilar);
     }
 
     @Override
@@ -126,13 +121,5 @@ public class InvseeInventoryHolder implements InventoryHolder {
         }
 
         return mapping;
-    }
-
-    private static ItemStack createFiller() {
-        ItemStack filler = new ItemStack(FILLER_MATERIAL);
-        ItemMeta meta = filler.getItemMeta();
-        meta.displayName(Component.empty());
-        filler.setItemMeta(meta);
-        return filler;
     }
 }

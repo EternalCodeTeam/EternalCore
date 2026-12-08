@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Material;
 import org.bukkit.Server;
@@ -52,6 +53,7 @@ public class InvseeServiceImpl implements InvseeService {
     private final Scheduler scheduler;
     private final TranslationManager translationManager;
     private final Server server;
+    private final InvseeSettings settings;
 
     @Inject
     public InvseeServiceImpl(
@@ -59,13 +61,15 @@ public class InvseeServiceImpl implements InvseeService {
         MiniMessage miniMessage,
         Scheduler scheduler,
         TranslationManager translationManager,
-        Server server
+        Server server,
+        InvseeSettings settings
     ) {
         this.noticeService = noticeService;
         this.miniMessage = miniMessage;
         this.scheduler = scheduler;
         this.translationManager = translationManager;
         this.server = server;
+        this.settings = settings;
     }
 
     @Override
@@ -89,6 +93,7 @@ public class InvseeServiceImpl implements InvseeService {
             targetPlayer.getUniqueId(),
             player.hasPermission(MODIFY_PERMISSION),
             this.miniMessage.deserialize(title),
+            this.createFiller(),
             List.of(
                 this.createSlotIndicator(HELMET_INDICATOR, messages.helmetSlotName()),
                 this.createSlotIndicator(CHESTPLATE_INDICATOR, messages.chestplateSlotName()),
@@ -319,6 +324,14 @@ public class InvseeServiceImpl implements InvseeService {
         }
 
         return snapshot;
+    }
+
+    private ItemStack createFiller() {
+        ItemStack filler = new ItemStack(this.settings.fillerMaterial());
+        ItemMeta meta = filler.getItemMeta();
+        meta.displayName(Component.empty());
+        filler.setItemMeta(meta);
+        return filler;
     }
 
     private ItemStack createSlotIndicator(Material material, String name) {
