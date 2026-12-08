@@ -25,16 +25,6 @@ import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 
-/**
- * Event priorities:
- * <ul>
- *     <li>HIGHEST - events that can be cancelled when the inspected inventory is blocked. Runs after other plugins,
- *     so only actions that would really change the inventory are handled (together with ignoreCancelled).</li>
- *     <li>MONITOR - events that only observe a change that already happened and never modify the event.</li>
- *     <li>LOWEST - death, the inspection has to be closed and its changes applied to the drops
- *     before other plugins read or modify them.</li>
- * </ul>
- */
 @Controller
 public class InvseeInventoryController implements Listener {
 
