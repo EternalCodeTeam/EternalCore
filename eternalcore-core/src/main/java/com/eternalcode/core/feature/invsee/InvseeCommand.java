@@ -31,7 +31,10 @@ public class InvseeCommand {
         UUID targetUuid = target.getUniqueId();
 
         if (sender.equals(target)) {
-            this.noticeService.viewer(sender, translation -> translation.invsee().cannotInspectSelf());
+            this.noticeService.create()
+                .user(sender)
+                .notice(translation -> translation.invsee().cannotInspectSelf())
+                .send();
             return;
         }
 
