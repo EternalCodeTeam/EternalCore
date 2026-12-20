@@ -32,6 +32,8 @@ import com.eternalcode.core.feature.helpop.HelpOpSettings;
 import com.eternalcode.core.feature.home.HomesConfig;
 import com.eternalcode.core.feature.home.HomesSettings;
 import com.eternalcode.core.feature.jail.JailConfig;
+import com.eternalcode.core.feature.invsee.InvseeConfig;
+import com.eternalcode.core.feature.invsee.InvseeSettings;
 import com.eternalcode.core.feature.jail.JailSettings;
 import com.eternalcode.core.feature.lightning.LightningConfig;
 import com.eternalcode.core.feature.lightning.LightningSettings;
@@ -221,6 +223,12 @@ public class PluginConfiguration extends AbstractConfigurationFile {
     @Comment("# Jail Configuration")
     @Comment("# Settings for player jail system")
     JailConfig jail = new JailConfig();
+
+    @Bean(proxied = InvseeSettings.class)
+    @Comment("")
+    @Comment("# Invsee Configuration")
+    @Comment("# Settings for the /invsee inventory")
+    InvseeConfig invsee = new InvseeConfig();
 
     @Bean(proxied = LightningSettings.class)
     @Comment("")
