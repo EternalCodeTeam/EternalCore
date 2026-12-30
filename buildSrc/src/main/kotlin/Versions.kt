@@ -17,7 +17,7 @@ object Versions {
 
     const val MARIA_DB = "3.5.11"
     const val POSTGRESQL = "42.7.15"
-    const val H2 = "2.5.252"
+    const val H2 = "2.6.260"
     const val ORMLITE = "6.1"
     const val HIKARI_CP = "7.1.0"
 
