@@ -122,7 +122,7 @@ class JailServiceImpl implements JailService {
             }
 
             if (jailedPlayer != null) {
-                this.teleportService.teleport(jailedPlayer, this.spawnService.getSpawnLocation());
+                this.spawnService.teleportToSpawn(jailedPlayer);
             }
         });
 
