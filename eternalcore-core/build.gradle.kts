@@ -102,7 +102,7 @@ eternalShadow {
     )
 
     // gui library
-    library("dev.triumphteam:triumph-gui:${Versions.TRIUMPH_GUI}")
+    library("dev.triumphteam:triumph-gui-paper:${Versions.TRIUMPH_GUI}")
     libraryRelocate("dev.triumphteam")
 
     // metrics

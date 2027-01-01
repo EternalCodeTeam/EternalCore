@@ -28,7 +28,7 @@ final class XmlUtil {
 
     @Nullable
     static String getElementContent(Element dependencyElement, String tagName) {
-        Node node = dependencyElement.getElementsByTagName(tagName).item(0);
+        Node node = getChildNode(dependencyElement, tagName);
 
         if (node == null) {
             return null;

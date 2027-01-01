@@ -14,7 +14,7 @@ import com.eternalcode.core.injector.annotations.Inject;
 import com.eternalcode.core.injector.annotations.component.Service;
 import com.eternalcode.core.util.MaterialUtil;
 import dev.triumphteam.gui.builder.item.BaseItemBuilder;
-import dev.triumphteam.gui.builder.item.ItemBuilder;
+import dev.triumphteam.gui.builder.item.PaperItemBuilder;
 import dev.triumphteam.gui.guis.Gui;
 import dev.triumphteam.gui.guis.GuiItem;
 import java.util.Collections;
@@ -88,6 +88,7 @@ public class WarpInventory {
         Gui gui = Gui.gui()
             .title(this.miniMessage.deserialize(warpData.title()))
             .rows(rows)
+            .inventory((title, owner, size) -> this.server.createInventory(owner, size, title))
             .disableAllInteractions()
             .create();
 
@@ -129,7 +130,7 @@ public class WarpInventory {
     }
 
     private GuiItem createBorderItem(WarpInventoryConfig.BorderSection borderSection) {
-        ItemBuilder borderItem = ItemBuilder.from(borderSection.material());
+        PaperItemBuilder borderItem = PaperItemBuilder.from(borderSection.material());
 
         if (!borderSection.name().isBlank()) {
             borderItem.name(AdventureUtil.resetItalic(this.miniMessage.deserialize(borderSection.name())));
@@ -148,7 +149,7 @@ public class WarpInventory {
 
     private void createDecorations(WarpInventoryConfigService.WarpInventoryConfigData warpData, Gui gui) {
         for (ConfigItem item : warpData.decorationItems().items()) {
-            BaseItemBuilder baseItemBuilder = this.createItem(item);
+            BaseItemBuilder<?> baseItemBuilder = this.createItem(item);
             GuiItem guiItem = baseItemBuilder.asGuiItem();
 
             guiItem.setAction(event -> {
@@ -190,7 +191,7 @@ public class WarpInventory {
     }
 
     private void createWarpGuiItem(Player player, Warp warp, ConfigItem warpItem, Gui gui) {
-        BaseItemBuilder baseItemBuilder = this.createItem(warpItem);
+        BaseItemBuilder<?> baseItemBuilder = this.createItem(warpItem);
         GuiItem guiItem = baseItemBuilder.asGuiItem();
 
         guiItem.setAction(event -> {
@@ -205,7 +206,7 @@ public class WarpInventory {
         gui.setItem(warpItem.slot(), guiItem);
     }
 
-    private BaseItemBuilder createItem(ConfigItem item) {
+    private BaseItemBuilder<?> createItem(ConfigItem item) {
         Component name = AdventureUtil.resetItalic(this.miniMessage.deserialize(item.name()));
 
         List<Component> lore = item.lore()
@@ -214,14 +215,14 @@ public class WarpInventory {
             .toList();
 
         if (item.material() == PLAYER_HEAD && !item.texture().isEmpty()) {
-            return ItemBuilder.skull()
+            return PaperItemBuilder.skull()
                 .name(name)
                 .lore(lore)
                 .texture(item.texture())
                 .glow(item.glow());
         }
 
-        return ItemBuilder.from(item.material())
+        return PaperItemBuilder.from(item.material())
             .name(name)
             .lore(lore)
             .glow(item.glow());

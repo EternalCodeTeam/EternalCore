@@ -11,7 +11,7 @@ import dev.rollczi.litecommands.annotations.context.Sender;
 import dev.rollczi.litecommands.annotations.execute.Execute;
 import dev.rollczi.litecommands.annotations.permission.Permission;
 import dev.rollczi.liteskullapi.SkullAPI;
-import dev.triumphteam.gui.builder.item.ItemBuilder;
+import dev.triumphteam.gui.builder.item.PaperItemBuilder;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -36,7 +36,7 @@ class SkullCommand {
     @DescriptionDocs(description = "Gives you a skull of player", arguments = "<player>")
     void execute(@Sender Player sender, @Arg(SkullNicknameArgument.KEY) String name) {
         this.skullAPI.acceptSkullData(name, skull -> {
-            ItemStack namedSkull = ItemBuilder.skull()
+            ItemStack namedSkull = PaperItemBuilder.skull()
                 .name(Component.text(name))
                 .texture(skull.getValue())
                 .build();

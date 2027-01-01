@@ -2,6 +2,7 @@ package com.eternalcode.core.loader.pom;
 
 import com.eternalcode.core.loader.dependency.Dependency;
 import com.eternalcode.core.loader.dependency.DependencyCollector;
+import com.eternalcode.core.loader.dependency.DependencyExclusion;
 import com.eternalcode.core.loader.repository.Repository;
 import java.io.File;
 import java.io.IOException;
@@ -13,14 +14,17 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
 
@@ -56,27 +60,45 @@ public class PomXmlScanner implements DependencyScanner {
 
     @Override
     public DependencyCollector findAllChildren(DependencyCollector collector, Dependency dependency) {
+        return this.findAllChildren(collector, dependency, Collections.emptySet());
+    }
+
+    private DependencyCollector findAllChildren(
+        DependencyCollector collector,
+        Dependency dependency,
+        Set<DependencyExclusion> activeExclusions
+    ) {
         for (Repository repository : this.repositories) {
-            Optional<List<Dependency>> subDependencies = this.tryReadDependency(dependency, repository);
+            Optional<List<PomDependency>> subDependencies = this.tryReadDependency(dependency, repository);
             if (subDependencies.isEmpty()) {
                 continue;
             }
 
-            subDependencies.get().stream()
-                .filter(subdependency -> !collector.hasScannedDependency(subdependency))
-                .map(subdependency -> collector.addScannedDependency(subdependency))
-                .filter(updatedDependency -> !updatedDependency.isBom())
-                .forEach(updatedDependency -> this.findAllChildren(collector, updatedDependency));
+            for (PomDependency pomDependency : subDependencies.get()) {
+                Dependency subdependency = pomDependency.dependency();
+
+                if (!subdependency.isBom() && isExcluded(subdependency, activeExclusions)) {
+                    continue;
+                }
+
+                Set<DependencyExclusion> nextExclusions = mergeExclusions(activeExclusions, pomDependency.exclusions());
+                Optional<Dependency> claimedDependency = collector.claimForScan(subdependency, nextExclusions);
+                if (claimedDependency.isEmpty()) {
+                    continue;
+                }
+
+                this.findAllChildren(collector, claimedDependency.get(), nextExclusions);
+            }
             break;
         }
 
         return collector;
     }
 
-    private Optional<List<Dependency>> tryReadDependency(Dependency dependency, Repository repository) {
+    private Optional<List<PomDependency>> tryReadDependency(Dependency dependency, Repository repository) {
         try {
             File pomXml = this.savePomXmlToLocalRepository(dependency, repository);
-            List<Dependency> dependencies = this.readDependency(pomXml);
+            List<PomDependency> dependencies = this.readDependency(pomXml);
 
             return Optional.of(dependencies);
         }
@@ -116,14 +138,16 @@ public class PomXmlScanner implements DependencyScanner {
         }
     }
 
-    private List<Dependency> readDependency(File file) throws ParserConfigurationException, IOException, SAXException {
+    private List<PomDependency> readDependency(File file) throws ParserConfigurationException, IOException, SAXException {
         DocumentBuilder builder = DOCUMENT_BUILDER_FACTORY.newDocumentBuilder();
         Document doc = builder.parse(file);
 
         Element root = doc.getDocumentElement();
         PomXmlProperties properties = PomXmlProperties.from(root);
-        List<Dependency> dependencies = new ArrayList<>();
-        dependencies.addAll(readBomDependencies(root, properties));
+        List<PomDependency> dependencies = new ArrayList<>();
+        for (Dependency bomDependency : readBomDependencies(root, properties)) {
+            dependencies.add(new PomDependency(bomDependency, Collections.emptySet()));
+        }
 
         Element dependenciesElement = (Element) XmlUtil.getChildNode(root, "dependencies");
         if (dependenciesElement == null) {
@@ -135,9 +159,9 @@ public class PomXmlScanner implements DependencyScanner {
         for (int elementIndex = 0; elementIndex < dependencyList.getLength(); elementIndex++) {
             Element dependencyElement = (Element) dependencyList.item(elementIndex);
 
-            String groupId = XmlUtil.getElementContent(dependencyElement, "groupId");
-            String artifactId = XmlUtil.getElementContent(dependencyElement, "artifactId");
-            String version = XmlUtil.getElementContent(dependencyElement, "version");
+            String groupId = properties.replaceProperties(XmlUtil.getElementContent(dependencyElement, "groupId"));
+            String artifactId = properties.replaceProperties(XmlUtil.getElementContent(dependencyElement, "artifactId"));
+            String version = properties.replaceProperties(XmlUtil.getElementContent(dependencyElement, "version"));
 
             if (groupId == null || artifactId == null || version == null) {
                 continue;
@@ -153,15 +177,63 @@ public class PomXmlScanner implements DependencyScanner {
                 continue;
             }
 
-            version = properties.replaceProperties(version);
-            if (version == null) {
-                continue;
-            }
-
-            dependencies.add(Dependency.of(groupId, artifactId, version));
+            Set<DependencyExclusion> exclusions = readExclusions(dependencyElement, properties);
+            dependencies.add(new PomDependency(Dependency.of(groupId, artifactId, version), exclusions));
         }
 
         return Collections.unmodifiableList(dependencies);
+    }
+
+    private static Set<DependencyExclusion> readExclusions(Element dependencyElement, PomXmlProperties properties) {
+        Node exclusionsNode = XmlUtil.getChildNode(dependencyElement, "exclusions");
+        if (!(exclusionsNode instanceof Element exclusionsElement)) {
+            return Collections.emptySet();
+        }
+
+        NodeList exclusionNodes = exclusionsElement.getChildNodes();
+        Set<DependencyExclusion> exclusions = new HashSet<>();
+
+        for (int i = 0; i < exclusionNodes.getLength(); i++) {
+            Node item = exclusionNodes.item(i);
+            if (!(item instanceof Element exclusionElement) || !"exclusion".equals(exclusionElement.getNodeName())) {
+                continue;
+            }
+
+            String groupId = properties.replaceProperties(XmlUtil.getElementContent(exclusionElement, "groupId"));
+            String artifactId = properties.replaceProperties(XmlUtil.getElementContent(exclusionElement, "artifactId"));
+
+            if (groupId == null || artifactId == null) {
+                continue;
+            }
+
+            exclusions.add(new DependencyExclusion(groupId.trim(), artifactId.trim()));
+        }
+
+        return Collections.unmodifiableSet(exclusions);
+    }
+
+    private static boolean isExcluded(Dependency dependency, Set<DependencyExclusion> exclusions) {
+        for (DependencyExclusion exclusion : exclusions) {
+            if (exclusion.matches(dependency)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Set<DependencyExclusion> mergeExclusions(
+        Set<DependencyExclusion> parentExclusions,
+        Set<DependencyExclusion> declaredExclusions
+    ) {
+        if (declaredExclusions.isEmpty()) {
+            return parentExclusions;
+        }
+        if (parentExclusions.isEmpty()) {
+            return declaredExclusions;
+        }
+        Set<DependencyExclusion> merged = new HashSet<>(parentExclusions);
+        merged.addAll(declaredExclusions);
+        return Collections.unmodifiableSet(merged);
     }
 
     private List<Dependency> readBomDependencies(Element root, PomXmlProperties properties) {
@@ -202,14 +274,14 @@ public class PomXmlScanner implements DependencyScanner {
 
     private List<Dependency> readBomDependencies(Dependency dependency) {
         for (Repository repository : this.repositories) {
-            Optional<List<Dependency>> optionalFirstChildren = this.tryReadDependency(dependency, repository);
+            Optional<List<PomDependency>> optionalFirstChildren = this.tryReadDependency(dependency, repository);
 
             if (optionalFirstChildren.isEmpty()) {
                 continue;
             }
 
             return optionalFirstChildren.get().stream()
-                .map(subdependency -> subdependency.asBom())
+                .map(subdependency -> subdependency.dependency().asBom())
                 .toList();
         }
 
@@ -218,6 +290,9 @@ public class PomXmlScanner implements DependencyScanner {
 
     private static boolean isUnexpectedScope(String scope) {
         return scope != null && !scope.equals("compile") && !scope.equals("runtime") && !scope.equals("import");
+    }
+
+    private record PomDependency(Dependency dependency, Set<DependencyExclusion> exclusions) {
     }
 
 }

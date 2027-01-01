@@ -18,7 +18,7 @@ dependencies {
     runtimeOnly("com.zaxxer:HikariCP:${Versions.HIKARI_CP}")
     runtimeOnly("dev.rollczi:liteskullapi:${Versions.LITE_SKULL_API}")
     runtimeOnly("commons-io:commons-io:${Versions.APACHE_COMMONS}")
-    runtimeOnly("dev.triumphteam:triumph-gui:${Versions.TRIUMPH_GUI}")
+    runtimeOnly("dev.triumphteam:triumph-gui-paper:${Versions.TRIUMPH_GUI}")
     runtimeOnly("eu.okaeri:okaeri-configs-yaml-snakeyaml:${Versions.OKAERI_CONFIGS}")
     runtimeOnly("eu.okaeri:okaeri-configs-serdes-commons:${Versions.OKAERI_CONFIGS}")
     runtimeOnly("org.bstats:bstats-bukkit:${Versions.BSTATS}")
